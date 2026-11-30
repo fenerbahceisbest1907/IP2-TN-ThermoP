@@ -6,7 +6,8 @@ import matplotlib.pyplot as plt
 ```
 
 ```{warning}
-Vergeet niet naar main te gaan, te pullen, een nieuwe branch te maken vanaf main en daarin verder te werken!
+Vergeet niet naar main te gaan, te pullen, een nieuwe branch te maken vanaf main en daarin verder te werken! Okay
+
 ```
 
 
@@ -389,73 +390,153 @@ def handle_collisions(particles):
 Leg uit wat deze code precies doet. 
 
 Maak een script waarbij twee deeltjes met dezelfde (absolute) snelheid op een derde deeltje afbewegen en tegelijk zouden botsen.
-- Laat zien dat 'slechts' twee deeltjes een interactie met elkaar aan gaan.
+- Laat zien dat 'slechts' twee deeltjes een interactie met elkaar aan gaan. (Het aanmaken van de drie deeltjes en de botsing zijn met hulp van AI gedaan. Dit na een half uur met een TA er naar kijken, en op advies van deze TA).
+
+
 - Leg uit waarom dat een acceptabele benadering is wanneer je veel deeltjes botsingen per tijdseenheid hebt.
 Als deeltje A met deeltje B een botsing heeft gehad, zorgt onze code ervoor dat de botsing van B met A (dezelfde botsing dus) niet wordt meegenomen. In het geval van meerdere botsingen worden alleen de eerste botsingen tussen twee deeltjes meegenomen. elke identieke botsing vannuit het andere deeltje vervalt.
 ```
 
 ```python
-# Maken van de class
 
-global kin_energy
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.animation import FuncAnimation
+from IPython.display import HTML
+
+# Botsingsdetectie
 def collide_detection(p1: ParticleClass, p2: ParticleClass) -> bool:
-    """ Geeft TRUE als de deeltjes overlappen """
-    dx = p1.r[0]-p2.r[0]
-    dy = p1.r[1]-p2.r[1]
+    dx = p1.r[0] - p2.r[0]
+    dy = p1.r[1] - p2.r[1]
     rr = p1.R + p2.R
-    return  dx**2+dy**2 < rr**2 
-    #Note: np.linalg.norm(p1.r - p2.r) < (p1.R + p2.R) had ook gekund, maar is veel langzamer. Controleer zelf!
 
+    return dx**2 + dy**2 < rr**2
+
+
+# Botsing tussen twee deeltjes
 def particle_collision(p1: ParticleClass, p2: ParticleClass):
-    """ past snelheden aan uitgaande van overlap """
     m1, m2 = p1.m, p2.m
+
     delta_r = p1.r - p2.r
     delta_v = p1.v - p2.v
     dot_product = np.dot(delta_r, delta_v)
 
-    # Als deeltjes van elkaar weg bewegen dan geen botsing
-    if dot_product >= 0: # '='-teken voorkomt ook problemen als delta_r == \vec{0}
+    # Als deeltjes van elkaar weg bewegen, geen botsing
+    if dot_product >= 0:
         return
-        
-    distance_squared = np.dot(delta_r, delta_r) 
-    # Botsing oplossen volgens elastische botsing in 2D
+
+    distance_squared = np.dot(delta_r, delta_r)
+
+    # Elastische botsing in 2D
     p1.v -= 2 * m2 / (m1 + m2) * dot_product / distance_squared * delta_r
     p2.v += 2 * m1 / (m1 + m2) * dot_product / distance_squared * delta_r
-```
 
-```python
 
+# Botsingen afhandelen met ignore_list
+def handle_collisions(particles):
+    ignore_list = []
+
+    for i, p1 in enumerate(particles):
+
+        if p1 in ignore_list:
+            continue
+
+        for j, p2 in enumerate(particles):
+
+            if p1 is p2:
+                continue
+
+            if collide_detection(p1, p2):
+                particle_collision(p1, p2)
+                ignore_list.append(p2)
+    return print(ignore_list)
+
+
+
+# Drie deeltjes aanmaken
 def create_particles(particles):
-    ''' Leegmaken en opnieuw aanmaken van deeltjes '''
-    particles.clear
-    particles.append(ParticleClass(m=1,v=[1.0,1.0],r=[-1.0,0.0],R=1.0))
-    particles.append(ParticleClass(m=1,v=[-1.0,1.0],r=[1.0,0.0],R=1.0))
-    particles.append(ParticleClass(m=1,v=[0.0,0.0],r=[0.0,1.0],R=1.0))
-```
+    particles.clear()
 
-```python
-from matplotlib.animation import FuncAnimation
-from IPython.display import HTML
+    # Blauw deeltje
+    particles.append(ParticleClass(
+        m=1, v=[1.0, 1.0],
+        r=[-2.0, -2.0], R=0.5, c='blue'
+    ))
 
+    # Groen deeltje
+    particles.append(ParticleClass(
+        m=1, v=[-1.0, 1.0],
+        r=[2.0, -2.0], R=0.5, c='green'
+    ))
+
+    # Rood deeltje (staat stil)
+    particles.append(ParticleClass(
+        m=1, v=[0.0, 0.0],
+        r=[0.0, 0.0], R=0.5, c='red'
+    ))
+
+
+# Deeltjes initialiseren
+particles = []
+create_particles(particles)
+
+
+# Eén tijdstap uitvoeren
+def take_time_step(particles):
+    for p in particles:
+        p.update_position()
+
+    handle_collisions(particles)
+    handle_walls(particles)
+
+
+# Animatie instellen
 fig, ax = plt.subplots()
+
 ax.set_xlabel('x')
 ax.set_ylabel('y')
 ax.set_xlim(-BOX_SIZE_0/2, BOX_SIZE_0/2)
 ax.set_ylim(-BOX_SIZE_0/2, BOX_SIZE_0/2)
 ax.set_aspect('equal')
-dot, = ax.plot([], [], 'ro', ms=13);
+
+# De drie deeltjes
+dot, = ax.plot([], [], 'bo', ms=13)
+dot2, = ax.plot([], [], 'go', ms=13)
+dot3, = ax.plot([], [], 'ro', ms=13)
+
 
 def init():
     dot.set_data([], [])
-    return dot,
+    dot2.set_data([], [])
+    dot3.set_data([], [])
+
+    return dot, dot2, dot3
+#Fener
 
 def update(frame):
-    take_time_step(ParticleClass)
-    dot.set_data([p.r[0] for p in ParticleClass], [p.r[1] for p in ParticleClass])
-    return dot,
+    take_time_step(particles)
 
-ani = FuncAnimation(fig, update, frames=100, init_func=init, blit=True, interval=50)
+    dot.set_data([particles[0].r[0]], [particles[0].r[1]])
+    dot2.set_data([particles[1].r[0]], [particles[1].r[1]])
+    dot3.set_data([particles[2].r[0]], [particles[2].r[1]])
+
+    return dot, dot2, dot3
+
+
+# Animatie uitvoeren
+ani = FuncAnimation(
+    fig,
+    update,
+    frames=100, 
+    init_func=init,
+    blit=True,
+    interval=50
+)
+
 HTML(ani.to_jshtml())
+
+
+
 ```
 
 ````{tip} Nog sneller
