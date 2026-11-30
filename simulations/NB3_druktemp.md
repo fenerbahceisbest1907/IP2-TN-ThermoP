@@ -221,10 +221,16 @@ Schrijf een functie die de temperatuur van het gas in onze simulatie bepaalt:
 ```
 
 ```python tags=["NB3_tempfun"]
+k = 1.380649E-23
+f = 2
+
 def temperature(particles) -> float:
-    temp = 0.0 
-    ### YOUR CODE HERE ###
-    return temp
+    masses = np.array([particle.m for particle in particles])
+    velocities = np.array([particle.v for particle in particles])
+
+    v_squared = np.sum(velocities**2, axis=1)
+
+    return np.mean(masses * v_squared) / (k*f)
 ```
 
 <!-- #region tags=[] -->
@@ -245,14 +251,11 @@ times = np.linspace(1, 100, 100)
 create_particles(particles)
 for i in range(100):
     take_time_step(particles)
-    # vastleggen van temperatuur per tijdstap
-    ### YOUR CODE HERE ###
-
+    temperatures[i]=temperature(particles)
 plt.figure()
 plt.xlabel('Time')
 plt.ylabel('Temperature')
-# plotten van tijd tegen temperatuur
-### YOUR CODE HERE ###
+plt.plot(times,temperatures)
 plt.show()
 ```
 
@@ -263,6 +266,16 @@ plt.show()
 De assen moeten natuurlijk ook eenheden hebben.
 In een vorige module heb je de vermenigvuldigingsfactoren en eenheden bij de constanten van deze simulatie bepaald.
 - Breid de berekening uit, zodat de eenheden kloppen bij het model dat we probeerden weer te geven.
+k
+f
+T
+m
+v
+T = mv^2/fk
+K = s^2*K*m*m^2/s^2*(f is dimensieloos)*kg*m^2
+K = K
+
+
 ```
 <!-- #endregion -->
 
@@ -346,8 +359,10 @@ Wat zou je als verklaring hiervoor geven?
 particles = []
 pressures = np.zeros(100, dtype=float)
 times = np.linspace(1, 100, 100)
-
-### YOUR CODE HERE ###
+create_particles(particles)
+for i in range(100):
+    take_time_step(particles)
+    pressures[i]=pressure
 
 plt.figure()
 plt.xlabel('Time [step]')
@@ -377,6 +392,21 @@ Zet je initiële waarden weer terug.
 
 ```python tags=[]
 ### YOUR CODE HERE ###
+particles = []
+pressures = np.zeros(400, dtype=float)
+times = np.linspace(1, 100, 400)
+create_particles(particles)
+for i in range(400):
+    take_time_step(particles)
+    pressures[i]=pressure
+
+plt.figure()
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
+
+plt.plot(times, pressures, '-r')
+
+plt.show()
 
 ```
 
@@ -425,6 +455,18 @@ times = np.linspace(1, N_steps, N_steps)
 
 create_particles(particles)
 
+for i in range(N_steps):
+    take_time_step(particles)
+    pressures[i]=pressure
+
+plt.figure()
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
+
+plt.plot(times, pressures, '-r')
+
+plt.show()
+
 ### YOUR CODE HERE ###
 
 ```
@@ -437,7 +479,8 @@ We kunnen de gevonden druk nu wel uitdrukken in SI-eenheden met behulp van de vo
 ```
 
 ```{solution} ex-druktemp-7
-### YOUR CODE HERE ###
+ pressure = (impulse_outward) / (4 * BOX_SIZE_0 * DT)
+( kg*m/s ) / m*s) = kg/s^2
 ```
 
 
