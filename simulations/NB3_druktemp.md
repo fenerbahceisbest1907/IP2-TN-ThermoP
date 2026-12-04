@@ -221,10 +221,16 @@ Schrijf een functie die de temperatuur van het gas in onze simulatie bepaalt:
 ```
 
 ```python tags=["NB3_tempfun"]
+k = 1.380649E-23
+f = 2
+
 def temperature(particles) -> float:
-    temp = 0.0 
-    ### YOUR CODE HERE ###
-    return temp
+    masses = np.array([particle.m for particle in particles])
+    velocities = np.array([particle.v for particle in particles])
+
+    v_squared = np.sum(velocities**2, axis=1)
+
+    return np.mean(masses * v_squared) / (k*f)
 ```
 
 <!-- #region tags=[] -->
@@ -245,14 +251,11 @@ times = np.linspace(1, 100, 100)
 create_particles(particles)
 for i in range(100):
     take_time_step(particles)
-    # vastleggen van temperatuur per tijdstap
-    ### YOUR CODE HERE ###
-
+    temperatures[i]=temperature(particles)
 plt.figure()
 plt.xlabel('Time')
 plt.ylabel('Temperature')
-# plotten van tijd tegen temperatuur
-### YOUR CODE HERE ###
+plt.plot(times,temperatures)
 plt.show()
 ```
 
@@ -263,6 +266,16 @@ plt.show()
 De assen moeten natuurlijk ook eenheden hebben.
 In een vorige module heb je de vermenigvuldigingsfactoren en eenheden bij de constanten van deze simulatie bepaald.
 - Breid de berekening uit, zodat de eenheden kloppen bij het model dat we probeerden weer te geven.
+k
+f
+T
+m
+v
+T = mv^2/fk
+K = s^2*K*m*m^2/s^2*(f is dimensieloos)*kg*m^2
+K = K
+
+
 ```
 <!-- #endregion -->
 
@@ -346,8 +359,10 @@ Wat zou je als verklaring hiervoor geven?
 particles = []
 pressures = np.zeros(100, dtype=float)
 times = np.linspace(1, 100, 100)
-
-### YOUR CODE HERE ###
+create_particles(particles)
+for i in range(100):
+    take_time_step(particles)
+    pressures[i]=pressure
 
 plt.figure()
 plt.xlabel('Time [step]')
@@ -377,6 +392,21 @@ Zet je initiële waarden weer terug.
 
 ```python tags=[]
 ### YOUR CODE HERE ###
+particles = []
+pressures = np.zeros(400, dtype=float)
+times = np.linspace(1, 100, 400)
+create_particles(particles)
+for i in range(400):
+    take_time_step(particles)
+    pressures[i]=pressure
+
+plt.figure()
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
+
+plt.plot(times, pressures, '-r')
+
+plt.show()
 
 ```
 
@@ -425,6 +455,18 @@ times = np.linspace(1, N_steps, N_steps)
 
 create_particles(particles)
 
+for i in range(N_steps):
+    take_time_step(particles)
+    pressures[i]=pressure
+
+plt.figure()
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
+
+plt.plot(times, pressures, '-r')
+
+plt.show()
+
 ### YOUR CODE HERE ###
 
 ```
@@ -437,7 +479,10 @@ We kunnen de gevonden druk nu wel uitdrukken in SI-eenheden met behulp van de vo
 ```
 
 ```{solution} ex-druktemp-7
-### YOUR CODE HERE ###
+ pressure = (impulse_outward) / (4 * BOX_SIZE_0 * DT)
+( kg*m/s ) / m*s) = kg/s^2 
+
+Er komt geen 10 bar uit omdat wij niet met deeltjes werken die op een realistische gas lijken. Onze deeltjes wegen 1 kilo hierdoor zijn deze deeltjes niet te vergelijken met de deeltjes in een fietsband. Dus de druk en temperatuur uit onze simulatie kloppen ook niet.
 ```
 
 
@@ -449,7 +494,7 @@ Leg op basis van de vormen die je ziet en de bijbehorende wiskunde uit dat dit e
 ```
 
 ```{solution} ex-druktemp-8
-### YOUR CODE HERE ###
+Het heet een exponentieel voortschrijdend gemiddelde omdat bij iedere tijdstap het gemiddelde opnieuw wordt berekend op basis van de huidige meting en het vorige gemiddelde. Hierdoor schuift het gemiddelde mee met de tijd. Oudere metingen krijgen steeds minder gewicht, waarbij het gewicht exponentieel afneemt met een factor (1-alpha). Daarom is deze naamgeving logisch.
 ```
 
 
@@ -479,7 +524,19 @@ Controleer of je uitkomst overeenkomt met de theorie en verifieer hiermee de cod
 ```
 
 ```python
-### YOUR CODE HERE ###
+m = particles[0].m
+N = len(particles)
+A = BOX_SIZE_0**2
+
+velocities = np.array([p.v for p in particles])
+v_squared = np.sum(velocities**2, axis=1)
+
+P_theory = (m*N/A) * np.mean(v_squared)/2
+
+print(P_theory)
+print(np.mean(pressures))
+print("Onze uitgerekende waarde ligt heel dichtbij de gemiddelde (theoretische) waarde. De code/simulatie lijkt dus te werken.")
+
 ```
 
 In [de formule voor de tweedimensionale druk](2d_pressure) kan je de structuur van de ideale gaswet herkennen. 
@@ -493,7 +550,11 @@ Herleid dezelfde formule af voor het driedimensionale geval. Laat zien welke rel
 
 ```{solution} ex-druktemp9b
 Geef hier de relatie tussen de constanten...
-### YOUR CODE HERE ###
+
+Voor een 3d systeem: v^2 =vx^2+vy^2+vz^2. Voor een gas gaan wij er vannuit dat dit allemaal hetzelfde is. Dus P=Nm/V * (v^{2}/3).
+
+1/2 mv^2=3/2kT  
+dus P=N/V (kT)
 ```
 
 
