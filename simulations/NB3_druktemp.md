@@ -480,7 +480,9 @@ We kunnen de gevonden druk nu wel uitdrukken in SI-eenheden met behulp van de vo
 
 ```{solution} ex-druktemp-7
  pressure = (impulse_outward) / (4 * BOX_SIZE_0 * DT)
-( kg*m/s ) / m*s) = kg/s^2
+( kg*m/s ) / m*s) = kg/s^2 
+
+Er komt geen 10 bar uit omdat wij niet met deeltjes werken die op een realistische gas lijken. Onze deeltjes wegen 1 kilo hierdoor zijn deze deeltjes niet te vergelijken met de deeltjes in een fietsband. Dus de druk en temperatuur uit onze simulatie kloppen ook niet.
 ```
 
 
@@ -492,7 +494,7 @@ Leg op basis van de vormen die je ziet en de bijbehorende wiskunde uit dat dit e
 ```
 
 ```{solution} ex-druktemp-8
-### YOUR CODE HERE ###
+Het heet een exponentieel voortschrijdend gemiddelde omdat bij iedere tijdstap het gemiddelde opnieuw wordt berekend op basis van de huidige meting en het vorige gemiddelde. Hierdoor schuift het gemiddelde mee met de tijd. Oudere metingen krijgen steeds minder gewicht, waarbij het gewicht exponentieel afneemt met een factor (1-alpha). Daarom is deze naamgeving logisch.
 ```
 
 
@@ -522,7 +524,19 @@ Controleer of je uitkomst overeenkomt met de theorie en verifieer hiermee de cod
 ```
 
 ```python
-### YOUR CODE HERE ###
+m = particles[0].m
+N = len(particles)
+A = BOX_SIZE_0**2
+
+velocities = np.array([p.v for p in particles])
+v_squared = np.sum(velocities**2, axis=1)
+
+P_theory = (m*N/A) * np.mean(v_squared)/2
+
+print(P_theory)
+print(np.mean(pressures))
+print("Onze uitgerekende waarde ligt heel dichtbij de gemiddelde (theoretische) waarde. De code/simulatie lijkt dus te werken.")
+
 ```
 
 In [de formule voor de tweedimensionale druk](2d_pressure) kan je de structuur van de ideale gaswet herkennen. 
@@ -536,7 +550,11 @@ Herleid dezelfde formule af voor het driedimensionale geval. Laat zien welke rel
 
 ```{solution} ex-druktemp9b
 Geef hier de relatie tussen de constanten...
-### YOUR CODE HERE ###
+
+Voor een 3d systeem: v^2 =vx^2+vy^2+vz^2. Voor een gas gaan wij er vannuit dat dit allemaal hetzelfde is. Dus P=Nm/V * (v^{2}/3).
+
+1/2 mv^2=3/2kT  
+dus P=N/V (kT)
 ```
 
 
