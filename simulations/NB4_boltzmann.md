@@ -57,6 +57,13 @@ class ParticleClass:
     @property
     def kin_energy(self):
         return 1/2 * self.m * np.dot(self.v, self.v)
+    @property
+    def kin_energy_x(self):
+        return 1/2 * self.m * self.v[0]**2
+    @property
+    def kin_energy_y(self):
+        return 1/2 * self.m * self.v[1]**2
+    
     
 def collide_detection(p1: ParticleClass, p2: ParticleClass) -> bool:
     """ Geeft TRUE als de deeltjes overlappen """
@@ -165,7 +172,18 @@ Maak een alternatieve vorm van de functie `create_particles` die alle deeltjes e
 def create_uniform_particles(particles):
     """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
     particles.clear()
-    ### YOUR CODE HERE ###
+    for i in range(N):
+        vx = 0
+        vy = V_0       
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+        particles.append(ParticleClass(m=1.0, v=[vx, vy], r=pos, R=RADIUS))
+    @property
+    def kin_energy_x(self):
+        return 1/2 * self.m * self.v[0]**2
+    @property
+    def kin_energy_y(self):
+        return 1/2 * self.m * self.v[1]**2
+    
 ```
 
 
@@ -179,8 +197,41 @@ Creëer `N` deeltjes met deze functie en plot hiervan de kinetische energie in d
 
 #def calculate_num_steps():
 #    return ...
-
+def total_kin_energy_x(particles):
+    return sum(p.kin_energy_x for p in particles)
+def total_kin_energy_y(particles):
+    return sum(p.kin_energy_y for p in particles)
+KE_x = np.array([])
+KE_y = np.array([])
 ### YOUR CODE HERE ###
+particles = []
+create_particles(particles)
+for i in range(100):
+    take_time_step(particles)
+
+plt.figure()
+plt.xlabel('x')
+plt.ylabel('y')
+plt.gca().set_aspect('equal')
+plt.xlim(-BOX_SIZE_0/2, BOX_SIZE_0/2)
+plt.ylim(-BOX_SIZE_0/2, BOX_SIZE_0/2)
+
+for p in particles:
+    plt.plot(p.r[0], p.r[1], 'k.', ms=25)
+    plt.arrow(p.r[0], p.r[1], p.v[0], p.v[1], 
+              head_width=0.05, head_length=0.1, color='red')
+plt.show()
+
+for i in range(100):
+    take_time_step(particles)
+    KE_x=np.append(KE_x,total_kin_energy_x(particles))
+    KE_y=np.append(KE_y,total_kin_energy_y(particles))
+    
+time_array=np.linspace(0,101,100)
+plt.figure()
+plt.plot(time_array,KE_x,label="KE on x")
+plt.plot(time_array,KE_y,label="KE on y")
+plt.legend()
 ```
 
 <!-- #region tags=[] -->
@@ -197,7 +248,7 @@ Om de snelheidsverdeling van de deeltjes te bepalen kan je gebruik maken van de 
 
 ```python
 particles = []
-
+num_steps = 100
 create_uniform_particles(particles)
 for i in range(num_steps):
     take_time_step(particles)
@@ -347,16 +398,10 @@ $$
 Maak een fit van het histogram dat je hierboven hebt gemaakt en haal hieruit de temperatuur. LET OP: De variabele `bins` die hierboven is gebruikt, geeft de grenzen weer van de bins. Het aantal elementen in de array `norm_counts` bevat dus een element minder dan het array `bins`. Voor het fitten moet je gebruik maken van de centrale snelheidswaardes van de bins.  
 ```
 
-```python tags=["NB4_maxwell2d"]
-# Jouw antwoord
-
+```python
 particles = []
 num_bins = 20
 tot_counts = np.zeros(num_bins, dtype=float)
-
-plt.figure()
-plt.xlabel('Speed')
-plt.ylabel('Count')
 
 create_uniform_particles(particles)
 
@@ -364,13 +409,35 @@ for i in range(5000):
     take_time_step(particles)
     if i % 250 == 0:
         speeds = [np.linalg.norm(p.v) for p in particles]
-        partial_counts, bins = np.histogram(speeds, bins=num_bins, density='True', range=[0,3*V_0])
+        partial_counts, bins = np.histogram(speeds,bins=num_bins,density=True,range=[0, 3*V_0])
         tot_counts += partial_counts
 
 norm_counts = tot_counts / 20
 
-def maxwell2d(v,a):
-### YOUR CODE HERE ###
+def maxwell2d(v, a):
+    return 2 * a * v * np.exp(-a * v**2)
+
+bin_centers = (bins[:-1] + bins[1:]) / 2
+
+popt, pcov = curve_fit(maxwell2d,bin_centers,norm_counts,p0=[1.0])
+
+a_fit = popt[0]
+
+
+v_fit = np.linspace(0, 3*V_0, 200)
+
+
+y_fit = maxwell2d(v_fit, a_fit)
+
+
+plt.figure()
+plt.stairs(norm_counts, bins, fill=True, label="Histogram")
+plt.plot(v_fit, y_fit, 'r-', label="Maxwell fit")
+
+plt.xlabel('Speed')
+plt.ylabel('Probability density')
+plt.legend()
+plt.show()
 ```
 
 ```{exercise}
